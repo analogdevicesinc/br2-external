@@ -113,10 +113,10 @@ install_emmc() {
 
 	echo
 	echo "---- eMMC ----"
-	echo "Downloading ${BASE_URL}/debug/emmc.img.gz to ${EMMC_DEV}..."
+	echo "Downloading ${BASE_URL}/debug/emmc.img to ${EMMC_DEV}..."
 
-	if ! wget -O - "${BASE_URL}/debug/emmc.img.gz" | gunzip -c | dd of="$EMMC_DEV" bs=64K conv=fsync; then
-		echo "ERROR: Failed to download, decompress, or write emmc.img.gz"
+	if ! wget -O - "${BASE_URL}/debug/emmc.img" | dd of="$EMMC_DEV" bs=64K conv=fsync; then
+		echo "ERROR: Failed to download or write emmc.img"
 		return 1
 	fi
 
