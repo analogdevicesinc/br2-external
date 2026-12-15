@@ -13,6 +13,26 @@ BITP_RCU_STAT_BMODE=8
 BITM_RCU_STAT_BMODE=0x00000F00
 SPI_BMODE=1 #SPI Master Boot
 
+mtd_by_name() {
+    MTD_FOUND=
+    for MTD_SYS in /sys/class/mtd/mtd*; do
+        case "$MTD_SYS" in *ro) continue ;; esac
+        [ "$(cat "$MTD_SYS/name" 2>/dev/null)" = "$1" ] || continue
+        if [ -n "$MTD_FOUND" ]; then
+            echo "ERROR: More than one MTD partition is named $1." >&2
+            return 1
+        fi
+        MTD_FOUND="/dev/${MTD_SYS##*/}"
+    done
+
+    if [ -z "$MTD_FOUND" ]; then
+        echo "ERROR: No MTD partition named $1." >&2
+        return 1
+    fi
+
+    echo "$MTD_FOUND"
+}
+
 rescue_shell() {
     echo
     echo "$*"
@@ -35,13 +55,16 @@ read -r ans
 
 case "$ans" in
   y|Y)
+    SPL_MTD=$(mtd_by_name u-boot-spl) || rescue_shell "SPI install aborted."
+    UBOOT_MTD=$(mtd_by_name u-boot) || rescue_shell "SPI install aborted."
+
     echo "Installing to SPI flash..."
 
-    flash_erase /dev/mtd0 0 0
-    flashcp /lib/firmware/u-boot-spl.ldr /dev/mtd0
+    flash_erase "$SPL_MTD" 0 0
+    flashcp /lib/firmware/u-boot-spl.ldr "$SPL_MTD"
 
-    flash_erase /dev/mtd1 0 0
-    flashcp /lib/firmware/u-boot.ldr /dev/mtd1
+    flash_erase "$UBOOT_MTD" 0 0
+    flashcp /lib/firmware/u-boot.ldr "$UBOOT_MTD"
 
     sync
     echo "SPI install complete"
