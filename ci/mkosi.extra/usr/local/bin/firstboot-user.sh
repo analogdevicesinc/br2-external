@@ -45,8 +45,6 @@ until passwd "$USERNAME"; do
     echo "Please try again ($((5 - PASSWD_TRIES)) attempts remaining)."
 done
 
-touch "$DONE_FLAG"
-
 echo
 echo "User '${USERNAME}' created."
 echo -n "Waiting for network..."
@@ -62,3 +60,7 @@ echo
 echo
 sleep 2
 
+# Mark setup as done only at the very end. If the boot is interrupted
+# before this point, setup runs again on the next boot and resumes,
+# since the user already exists.
+touch "$DONE_FLAG"

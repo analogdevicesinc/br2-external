@@ -1,11 +1,16 @@
 [Unit]
 Description=First Boot User Setup
-# systemd-firstboot.service and system-generators/systemd-getty-generator
-# are masked (-> /dev/null) so this service has exclusive access to
-# /dev/ttySC0 on first boot.
+# Needs /dev/ttySC0 to itself while it prompts. getty-pre.target is the
+# upstream hook for "run before logins": every getty@ and serial-getty@
+# unit is ordered After= it, so no getty starts on any console until this
+# service has exited, whether it succeeded or failed. On later boots the
+# condition below is false, the start job finishes right away and the
+# gettys start as usual.
 ConditionPathExists=!/var/lib/firstboot-user-done
 After=dev-ttySC0.device
 Requires=dev-ttySC0.device
+Before=getty-pre.target
+Wants=getty-pre.target
 
 [Service]
 Type=oneshot
@@ -16,8 +21,6 @@ StandardError=tty
 TTYPath=/dev/ttySC0
 TTYReset=yes
 TTYVHangup=no
-RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target
-
